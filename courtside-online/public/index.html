@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COURTSIDE Online</title>
+<style>
+:root{--lime:#c8ff45;--bg:#080d12;--panel:#121b24;--line:#2b3a46;--muted:#91a0ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#20313d,#080d12 65%);color:#f5f7f8;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:20px 5vw;border-bottom:1px solid #26343f;display:flex;justify-content:space-between;align-items:center}.logo{font-weight:1000;letter-spacing:.15em}.logo span{color:var(--lime)}.tiny{font-size:10px;letter-spacing:.16em;color:var(--muted)}
+main{width:min(1050px,94vw);margin:28px auto}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:18px}.eyebrow{color:var(--lime);font-size:10px;font-weight:900;letter-spacing:.2em}.hero h1{font-size:clamp(28px,5vw,46px);line-height:.98;margin:7px 0 0;letter-spacing:-.05em}.hero p{color:var(--muted);font-size:13px;margin:0}
+.panel{background:#111a22;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 70px #0005}.lobby{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tile{background:#0b1218;border:1px solid #293844;border-radius:12px;padding:18px}.tile h2{margin:0 0 8px;font-size:17px}.tile p{color:var(--muted);font-size:12px;line-height:1.5;min-height:36px}input{width:100%;padding:13px 12px;background:#17232d;border:1px solid #394b58;border-radius:8px;color:#fff;font:700 15px inherit;outline:none;margin:7px 0}input:focus{border-color:var(--lime)}button{border:0;border-radius:8px;padding:13px 16px;font-weight:900;letter-spacing:.08em;cursor:pointer;width:100%;margin-top:7px}.primary{background:var(--lime);color:#10160b}.secondary{background:#202e39;color:#f5f7f8;border:1px solid #40515e}.message{margin-top:14px;color:var(--lime);font-size:12px;min-height:18px}.hidden{display:none!important}
+#roomPanel{margin-top:14px}.roomhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.code{font-size:30px;font-weight:1000;letter-spacing:.2em;color:var(--lime)}.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.player{background:#0a1117;border:1px solid #2c3b46;padding:14px;border-radius:10px}.player small{color:var(--muted);font-size:9px;letter-spacing:.15em}.player strong{display:block;margin-top:5px}.waiting{color:#f2ca62;font-size:12px}
+#gamePanel{margin-top:14px}.scorebar{display:flex;justify-content:space-between;align-items:center;padding:0 3px 12px}.scorebar strong{font-size:24px}.scorebar span{font-size:10px;color:var(--muted);letter-spacing:.12em}canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:10px;background:#b78352;touch-action:none}.gamefoot{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}.hint{font-size:11px;color:var(--muted);line-height:1.7}.meter{height:8px;width:180px;background:#33414b;border-radius:20px;overflow:hidden;margin-top:6px}.meter div{height:100%;width:0;background:var(--lime)}.actions{display:flex;gap:8px}.actions button{width:auto;min-width:130px}
+footer{width:min(1050px,94vw);margin:24px auto;color:#687985;font-size:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:650px){.hero{display:block}.hero p{margin-top:10px}.lobby{grid-template-columns:1fr}.roomhead{align-items:flex-start;flex-direction:column}.players{grid-template-columns:1fr 1fr}.actions{width:100%}.actions button{flex:1}}
+</style></head><body>
+<header><div class="logo">COURT<span>SIDE</span></div><div class="tiny">ONLINE · PRIVATE 1V1</div></header>
+<main>
+<div class="hero"><div><div class="eyebrow">THE BLACKTOP SERIES / ONLINE</div><h1>RUN IT WITH<br>YOUR FRIENDS.</h1></div><p>Create a party. Share a code. Play live.</p></div>
+<section id="lobbyPanel" class="panel">
+ <div class="lobby">
+  <div class="tile"><div class="eyebrow">HOST A GAME</div><h2>Create a party</h2><p>Start a private lobby and invite one friend with your party code.</p><input id="hostName" maxlength="16" placeholder="Your player name" value="Player 1"><button class="primary" id="createBtn">CREATE PARTY →</button></div>
+  <div class="tile"><div class="eyebrow">JOIN A FRIEND</div><h2>Enter party code</h2><p>Type the five-character code your friend shares with you.</p><input id="joinName" maxlength="16" placeholder="Your player name" value="Player 2"><input id="codeInput" maxlength="5" placeholder="5-CHARACTER CODE" style="text-transform:uppercase;letter-spacing:.15em"><button class="secondary" id="joinBtn">JOIN PARTY →</button></div>
+ </div><div class="message" id="message">Connecting to the game server…</div>
+</section>
+<section id="roomPanel" class="panel hidden">
+ <div class="roomhead"><div><div class="eyebrow">PRIVATE PARTY</div><div class="code" id="partyCode">-----</div><div class="tiny">SHARE THIS CODE WITH YOUR FRIEND</div></div><button class="secondary" id="copyBtn" style="width:auto">COPY CODE</button></div>
+ <div class="players"><div class="player"><small>PLAYER 1 / HOST</small><strong id="p1">Waiting…</strong></div><div class="player"><small>PLAYER 2 / CHALLENGER</small><strong id="p2">Waiting for friend…</strong></div></div>
+ <div class="waiting" id="roomStatus">Waiting for a second player to join…</div><button class="primary" id="startBtn" disabled>START MATCH →</button><button class="secondary" id="leaveBtn">LEAVE PARTY</button>
+</section>
+<section id="gamePanel" class="panel hidden">
+ <div class="scorebar"><div><span id="name0">PLAYER 1</span><br><strong id="score0">0</strong></div><div class="tiny" id="gameStatus">FIRST TO 11</div><div style="text-align:right"><span id="name1">PLAYER 2</span><br><strong id="score1">0</strong></div></div>
+ <canvas id="court" width="960" height="540"></canvas>
+ <div class="gamefoot"><div><div class="hint" id="gameMessage">Move with WASD / arrow keys. Hold Space, release to shoot.</div><div class="meter"><div id="meterFill"></div></div></div><div class="actions"><button class="primary" id="shootBtn">HOLD TO SHOOT</button><button class="secondary" id="backBtn">BACK TO LOBBY</button></div></div>
+</section>
+</main><footer><span>COURTSIDE ONLINE · ORIGINAL FAN-MADE PROTOTYPE</span><span>2 PLAYERS · REAL-TIME PARTY MATCHES</span></footer>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let ws,connected=false,myId=null,host=false,room=null,players=[],scores=[0,0],possession=0,started=false,charge=0,charging=false,holdFrames=0,lastShot=0,notice="",keys={};
+const canvas=$("court"),ctx=canvas.getContext("2d"),W=960,H=540,hoop={x:830,y:270};
+let my={x:260,y:270},remote={x:430,y:270},lastSent=0,ballAnim=null;
+function say(t){$("message").textContent=t}
+function connect(){
+ const proto=location.protocol==="https:"?"wss":"ws";
+ ws=new WebSocket(`${proto}://${location.host}`);
+ ws.onopen=()=>{connected=true;say("Connected. Create a party or join a friend.");};
+ ws.onclose=()=>{connected=false;say("Disconnected from server. Refresh to reconnect.");};
+ ws.onerror=()=>say("Could not connect to server.");
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handle(m)};
+}
+function send(o){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o));}
+function handle(m){
+ if(m.type==="error"){say(m.message);$("roomStatus").textContent=m.message;return}
+ if(m.type==="joined"){myId=m.you;host=m.host;$("lobbyPanel").classList.add("hidden");$("roomPanel").classList.remove("hidden");}
+ if(m.type==="room"){
+  room=m;players=m.players;scores=m.scores;possession=m.possession;started=m.started;
+  $("partyCode").textContent=m.code;
+  const a=players.find(p=>p.slot===0),b=players.find(p=>p.slot===1);
+  $("p1").textContent=a?a.name:"Waiting…";$("p2").textContent=b?b.name:"Waiting for friend…";
+  $("roomStatus").textContent=players.length===2?"Both players ready. Host can start the match.":"Waiting for a second player to join…";
+  $("startBtn").disabled=!(host&&players.length===2);
+  if(a){$("name0").textContent=a.name.toUpperCase();if(myId===a.id)my={x:a.x,y:a.y};}
+  if(b){$("name1").textContent=b.name.toUpperCase();if(myId===b.id)my={x:b.x,y:b.y};}
+  updateScore();
+ }
+ if(m.type==="notice"){notice=m.text;$("roomStatus").textContent=notice;}
+ if(m.type==="gameStart"){started=true;scores=[0,0];possession=0;my={x:mySlot()===0?260:430,y:270};$("roomPanel").classList.add("hidden");$("gamePanel").classList.remove("hidden");$("gameMessage").textContent="Game on! Move with WASD / arrows. Hold Space, release to shoot.";updateScore();}
+ if(m.type==="tick"){for(const p of m.players){if(p.id!==myId)remote={x:p.x,y:p.y};else my={x:p.x,y:p.y};}}
+ if(m.type==="shotResult"){
+  scores=m.scores;possession=m.possession;ballAnim={x:mySlot()===m.shooter?my.x:remote.x,y:mySlot()===m.shooter?my.y:remote.y,t:0};
+  $("gameMessage").textContent=m.made?(m.green?"GREEN! Bucket.":"Bucket!"):"Miss. Possession changes.";
+  if(m.won){$("gameStatus").textContent="MATCH OVER";$("gameMessage").textContent=m.shooter===mySlot()?"YOU WIN! First to 11.":"YOU LOSE. Your friend got to 11.";}
+  updateScore();
+ }
+}
+function mySlot(){const p=players.find(p=>p.id===myId);return p?p.slot:0}
+function updateScore(){$("score0").textContent=scores[0];$("score1").textContent=scores[1];$("gameStatus").textContent=started?(possession===mySlot()?"YOUR POSSESSION":"OPPONENT'S BALL"):"FIRST TO 11";}
+function makeParty(){if(!connected)return say("Still connecting…");send({type:"create",name:$("hostName").value.trim()||"Player 1"});}
+function joinParty(){if(!connected)return say("Still connecting…");const code=$("codeInput").value.trim().toUpperCase();if(code.length!==5)return say("Enter the full 5-character party code.");send({type:"join",code,name:$("joinName").value.trim()||"Player 2"});}
+$("createBtn").onclick=makeParty;$("joinBtn").onclick=joinParty;
+$("codeInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5));
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);$("roomStatus").textContent="Party code copied!";}catch{$("roomStatus").textContent="Your party code is "+room.code;}};
+$("startBtn").onclick=()=>send({type:"start"});
+$("leaveBtn").onclick=()=>location.reload();
+$("backBtn").onclick=()=>{location.reload()};
+function moveUpdate(){
+ if(!started)return;
+ let dx=0,dy=0;if(keys.ArrowLeft||keys.a)dx--;if(keys.ArrowRight||keys.d)dx++;if(keys.ArrowUp||keys.w)dy--;if(keys.ArrowDown||keys.s)dy++;
+ const n=Math.hypot(dx,dy)||1;my.x=Math.max(55,Math.min(760,my.x+dx/n*4));my.y=Math.max(70,Math.min(470,my.y+dy/n*4));
+ const now=performance.now();if(now-lastSent>45){send({type:"move",x:my.x,y:my.y});lastSent=now;}
+}
+function startCharge(){if(!started||charging||possession!==mySlot())return;charging=true;holdFrames=0;charge=0;}
+function stopCharge(){if(!charging)return;charging=false;send({type:"shoot",charge});$("meterFill").style.width="0%";}
+$("shootBtn").addEventListener("pointerdown",e=>{e.preventDefault();startCharge()});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("shootBtn").addEventListener(ev,stopCharge));
+window.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.code==="Space")startCharge();});
+window.addEventListener("keyup",e=>{keys[e.key]=false;if(e.code==="Space")stopCharge();});
+function drawCourt(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="#b78352";ctx.fillRect(0,0,W,H);
+ for(let i=0;i<12;i++){ctx.fillStyle=i%2?"#bd8b5b":"#b27d4b";ctx.fillRect(i*80,0,80,H)}
+ ctx.strokeStyle="#f4dfbd";ctx.lineWidth=4;ctx.strokeRect(22,22,W-44,H-44);
+ ctx.beginPath();ctx.moveTo(hoop.x,90);ctx.lineTo(hoop.x,450);ctx.stroke();
+ ctx.beginPath();ctx.arc(hoop.x,270,205,Math.PI/2,Math.PI*1.5);ctx.stroke();
+ ctx.strokeRect(hoop.x-150,185,150,170);
+ ctx.beginPath();ctx.arc(hoop.x,270,60,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#754a2d";ctx.font="900 26px Arial";ctx.textAlign="center";ctx.fillText("CS",480,275);
+ ctx.fillStyle="#e9e4d8";ctx.fillRect(hoop.x+17,235,9,70);ctx.strokeStyle="#f36b39";ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(hoop.x,270,27,12,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#f4dfbd";ctx.lineWidth=1.5;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(hoop.x+i*8,279);ctx.lineTo(hoop.x+i*5,307);ctx.stroke()}
+}
+function drawPlayer(p,slot){
+ ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#392a1d66";ctx.beginPath();ctx.ellipse(0,16,22,9,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#20242a";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-7,10);ctx.lineTo(-10,25);ctx.moveTo(7,10);ctx.lineTo(11,25);ctx.stroke();
+ ctx.fillStyle=slot===mySlot()?"#17212b":"#642d3c";ctx.beginPath();ctx.roundRect(-15,-13,30,31,7);ctx.fill();
+ ctx.fillStyle="#f2c7a1";ctx.beginPath();ctx.arc(0,-23,12,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#20242a";ctx.beginPath();ctx.arc(0,-27,12,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="900 12px Arial";ctx.textAlign="center";ctx.fillText(slot===0?"07":"23",0,7);
+ ctx.restore();
+}
+function ball(x,y){ctx.fillStyle="#e76b2e";ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#542c19";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,9,-1.2,1.2);ctx.moveTo(x-8,0);ctx.quadraticCurveTo(0,3,x+8,0);ctx.stroke();}
+function frame(){
+ if(started){moveUpdate();if(charging){holdFrames++;charge=(.5+.5*Math.sin(holdFrames/11));$("meterFill").style.width=(charge*100)+"%";$("gameMessage").textContent=charge>=.68&&charge<=.84?"GREEN WINDOW — RELEASE!":"Hold and release in the green zone.";}}
+ if($("gamePanel").classList.contains("hidden")){requestAnimationFrame(frame);return;}
+ drawCourt();const mine=mySlot()===0?my:remote,other=mySlot()===0?remote:my;
+ drawPlayer(mine,mySlot());drawPlayer(other,1-mySlot());
+ if(possession===mySlot())ball(mine.x+17,mine.y+13+Math.sin(performance.now()/100)*3);else ball(other.x+17,other.y+13);
+ if(charging){ctx.fillStyle="#071017aa";ctx.fillRect(350,38,260,44);ctx.fillStyle="#fff";ctx.font="900 13px Arial";ctx.textAlign="center";ctx.fillText("RELEASE IN THE GREEN",480,55);}
+ requestAnimationFrame(frame);
+}
+connect();requestAnimationFrame(frame);
+})();
+</script></body></html>
